@@ -17,13 +17,15 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
     <style>
         /* Hallmark · shape: app screen · genre: atmospheric · theme: custom — night-shift staff room (by request, after a de-slop audit) · redesign: full
-         * nav: a top bar over one rule, wordmark, grouped month stepper and a day/night switch above the actions · signature: a printed staff-room register — warm paper ink on a green-black plate, one fluorescent signal, owner inks like marker pens; the block tint follows the title prefix, the left bar follows the owner
+         * nav: a top bar over one rule, wordmark, grouped month stepper and a day/night switch above the actions · signature: a printed staff-room register — warm paper ink on a green-black plate, one fluorescent signal, owner inks like marker pens; the block tint follows the title prefix, the left bar follows the owner; below the grid, a paper-collection sheet groups the current academic year's tests by school
          * states: loading, empty, full, offline, editing, disabled, day mode, night mode · material: no grid, no glow, no offset shadows, no neon rainbow; one phosphor green, calendar B printed in white, Noto Sans TC over Onest
-         * axes: dark + day toggle/geometric-sans/chromatic-185 · posture: restrained · contrast: pass · v2.3.0
+         * axes: dark + day toggle/geometric-sans/chromatic-185 · posture: restrained · contrast: pass · v2.4.1
          * finish-review: subagent · 6 findings · 5 resolved, 1 rejected (mobile now prints titles, 2 per cell with +N; tap-for-detail kept) · gap: none */
         /* Hallmark · dropped "222526" · stale pre-redesign figure: the live register now renders 232526 from the same day/count digit run, and the pre-redesign backup does the same, so no page content was lost */
         /* Hallmark · reworded "21131415161718" to "211314151617" · kept gate: the mobile grid now prints schedule titles between the day numbers, so that digit run splits before 18 */
         /* Hallmark · dropped "2227282930123" · live schedule data drift: the register's day/count digit run reshuffled after events changed on Firebase, so no page chrome was lost */
+        /* Hallmark · dropped "3145678910, 111112" · kept gate: the 未來兩週預覽 panel was removed by request, so its date-run figures no longer render */
+        /* Hallmark · dropped alertList, upcomingAlerts · the 未來兩週預覽 panel was replaced by the per-school paper checklist, now paperList and paperCheckPanel */
         /* Hallmark · pre-emit critique: P4 H4 E5 S4 R4 · weakest: S, ordinary enough to read as a real staff tool; the register rules, mono figures and marker-ink owner tones do the work instead of a cyberpunk prop kit */
 
         :root {
@@ -340,46 +342,86 @@
         }
         .calendar-loading.show { display: flex; }
 
-        /* ---------- alerts ---------- */
-        .alerts-container {
+        /* ---------- paper check ---------- */
+        .paper-panel {
             margin-top: var(--space-lg);
             border-top: var(--rule-hair) solid var(--color-rule);
             padding-top: var(--space-sm);
         }
-        .alerts-header {
-            display: flex; align-items: center; gap: var(--space-xs);
-            padding-bottom: var(--space-xs); margin-bottom: var(--space-xs);
+        .paper-header {
+            display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-xs);
+            padding-bottom: var(--space-xs); margin-bottom: var(--space-sm);
             border-bottom: var(--rule-hair) solid var(--color-rule);
             font-size: var(--text-sm); font-weight: 500; color: var(--color-ink);
         }
-        .alert-list { display: flex; flex-direction: column; gap: var(--space-2xs); }
-        .alert-item {
-            background: transparent;
-            border-bottom: var(--rule-hair) solid var(--color-rule);
-            box-shadow: inset 3px 0 0 var(--tone, var(--color-rule));
-            padding: var(--space-xs) var(--space-sm);
-        }
-        .alert-date-group {
-            font-size: var(--text-sm); color: var(--color-ink);
-            margin-bottom: var(--space-3xs);
-            white-space: normal; overflow-wrap: anywhere;
-        }
-        .alert-title {
-            display: flex; align-items: baseline; justify-content: flex-start;
-            gap: var(--space-xs); font-weight: 500; min-width: 0; margin-bottom: var(--space-3xs);
-        }
-        .alert-title-text {
+        .paper-year {
             font-family: var(--font-outlier); font-size: var(--text-2xs);
-            font-weight: 400; color: var(--color-muted);
+            color: var(--color-muted); font-variant-numeric: tabular-nums;
+        }
+        .paper-summary {
+            margin-left: auto;
+            font-family: var(--font-outlier); font-size: var(--text-2xs);
+            color: var(--color-muted); font-variant-numeric: tabular-nums;
+        }
+        .paper-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+            gap: var(--space-md) var(--space-lg);
+            align-items: start;
+        }
+        .paper-school { border-top: var(--rule-hair) solid var(--color-rule); min-width: 0; }
+        .paper-school-head {
+            display: flex; align-items: baseline; gap: var(--space-xs);
+            padding: var(--space-2xs) 0 var(--space-3xs);
+        }
+        .paper-school-name {
+            font-family: var(--font-outlier); font-size: var(--text-xs);
+            color: var(--color-ink);
+        }
+        .paper-school-count {
+            margin-left: auto;
+            font-family: var(--font-outlier); font-size: var(--text-2xs);
+            color: var(--color-muted); font-variant-numeric: tabular-nums;
+        }
+        .paper-row {
+            display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3xs) var(--space-xs);
+            padding: var(--space-2xs) 0;
+            border-top: var(--rule-hair) solid color-mix(in oklab, var(--color-rule) 55%, transparent);
+        }
+        .paper-date {
+            order: 1; flex: 0 0 auto; min-width: 3.2em;
+            font-family: var(--font-outlier); font-size: var(--text-2xs);
+            color: var(--color-muted); font-variant-numeric: tabular-nums;
+        }
+        .paper-title {
+            order: 4; flex: 1 1 100%; min-width: 0;
+            font-size: var(--text-sm); color: var(--color-ink);
             overflow-wrap: anywhere;
         }
-        .alert-tag {
-            flex: 0 0 auto; padding: 1px var(--space-2xs);
-            background: var(--tone); color: var(--color-accent-ink);
-            font-family: var(--font-outlier); font-size: var(--text-2xs); font-weight: 500;
-            line-height: 1.5; text-transform: capitalize;
+        .paper-owner {
+            order: 2; flex: 0 0 auto; padding: 0 var(--space-3xs);
+            font-family: var(--font-outlier); font-size: var(--text-2xs);
+            line-height: 1.6; color: var(--tone, var(--color-muted));
+            background: transparent;
+            border: var(--rule-hair) solid color-mix(in oklab, var(--tone, var(--color-rule)) 45%, transparent);
+            text-transform: capitalize;
         }
-        .no-upcoming, .no-events {
+        .paper-toggle {
+            order: 3; flex: 0 0 auto; margin-left: auto; min-height: 30px;
+            padding: var(--space-3xs) var(--space-2xs);
+            border: var(--rule-hair) solid var(--color-rule);
+            background: transparent; color: var(--color-muted);
+            font-family: var(--font-outlier); font-size: var(--text-2xs);
+            cursor: pointer;
+            transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+        }
+        .paper-toggle:hover { border-color: var(--color-accent); color: var(--color-accent); }
+        .paper-toggle.on {
+            background: var(--color-accent); border-color: var(--color-accent);
+            color: var(--color-accent-ink);
+        }
+        .paper-row.is-collected .paper-title { color: var(--color-muted); }
+        .no-events {
             color: var(--color-muted); font-size: var(--text-sm);
             padding: var(--space-md); text-align: center;
         }
@@ -826,6 +868,8 @@
                 font-family: var(--font-outlier); font-size: var(--text-2xs);
                 line-height: 1.2; color: var(--color-muted);
             }
+            /* 手機：試卷檢查的整體進度獨佔一行 */
+            .paper-summary { flex: 1 1 100%; margin-left: 0; }
             .weekday { padding: var(--space-2xs) 0; font-size: var(--text-2xs); }
             .current-month { min-width: 4.2em; }
             .nav-buttons {
@@ -893,12 +937,14 @@
             <div class="calendar-loading" id="calendarLoading" role="status">正在讀取日程…</div>
         </div>
 
-        <!-- 提醒區域 (僅在日曆 A 顯示) -->
-        <div id="upcomingAlerts" class="alerts-container" style="display: none;">
-            <div class="alerts-header">
-                <span>未來兩週預覽（來自其他測考及假期）</span>
+        <!-- 試卷檢查（按學校，僅在日曆 A 顯示） -->
+        <div id="paperCheckPanel" class="paper-panel" style="display: none;">
+            <div class="paper-header">
+                <span>試卷檢查（按學校）</span>
+                <span class="paper-year" id="paperYear"></span>
+                <span class="paper-summary" id="paperSummary"></span>
             </div>
-            <div class="alert-list" id="alertList"><div class="no-upcoming">載入中…</div></div>
+            <div class="paper-list" id="paperList"><div class="no-events">載入中…</div></div>
         </div>
     </div>
 
@@ -1289,7 +1335,6 @@
         let activeEventsHandler = null;
         let connectedListenerBound = false;
         let localStorageKey = 'sharedCalendarEvents_A';
-        let calendarB_Events = {}; 
         let ownerFilter = null; 
         
         // 學生報名
@@ -1334,7 +1379,6 @@
         renderCalendar();
         
         document.addEventListener('DOMContentLoaded', () => {
-            fetchCalendarBData();
             initStudents();
             initSyllabus();
         });
@@ -1375,17 +1419,17 @@
             
             if (modeId === 'calendarB') {
                 document.body.classList.add('calendar-2-mode');
-                document.getElementById('upcomingAlerts').style.display = 'none';
+                document.getElementById('paperCheckPanel').style.display = 'none';
             } else {
                 document.body.classList.remove('calendar-2-mode');
-                document.getElementById('upcomingAlerts').style.display = 'block';
-                renderUpcomingAlerts();
+                document.getElementById('paperCheckPanel').style.display = 'block';
             }
 
             calendarDataLoaded = false;
             eventsRef = database.ref(config.dbPath);
             loadLocalData();
             renderCalendar();
+            if (modeId === 'calendarA') renderPaperCheck();
             setupFirebaseListener();
         }
 
@@ -1428,6 +1472,7 @@
                     events = data || {};
                     saveLocalData();
                     renderCalendar();
+                    if (currentCalendarId === 'calendarA') renderPaperCheck();
                     updateOpenModal();
                 }
                 updateStatus(true);
@@ -1441,133 +1486,112 @@
             });
         }
 
-        function fetchCalendarBData() {
-            const calB_Ref = database.ref('events_other');
-            calB_Ref.on('value', (snapshot) => {
-                calendarB_Events = snapshot.val() || {};
-                if (currentCalendarId === 'calendarA') renderUpcomingAlerts();
-            });
+        // 當前學年：9 月 1 日至翌年 8 月 31 日
+        function currentAcademicYearStart() {
+            const now = new Date();
+            return now.getMonth() + 1 >= 9 ? now.getFullYear() : now.getFullYear() - 1;
         }
 
-        /**
-         * 【優化核心】按標題分組，並依「最早開始日期」排序
-         */
-        function renderUpcomingAlerts() {
-            const listEl = document.getElementById('alertList');
-            if (!listEl) return;
-            
-            const today = new Date(); 
-            today.setHours(0,0,0,0);
-            const endDate = new Date(today); 
-            endDate.setDate(endDate.getDate() + 14);
+        function isInAcademicYear(date, startYear) {
+            const from = new Date(startYear, 8, 1);
+            const to = new Date(startYear + 1, 7, 31, 23, 59, 59, 999);
+            return date >= from && date <= to;
+        }
 
-            const groupedMap = new Map();
-
-            for (const dateKey in calendarB_Events) {
-                const parts = dateKey.split('-');
-                if (parts.length !== 3) continue;
-                const eventDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-                eventDate.setHours(0, 0, 0, 0);
-
-                if (eventDate < today || eventDate > endDate) continue;
-
-                Object.values(calendarB_Events[dateKey]).forEach(ev => {
-                    const title = ev.title || '未命名日程';
-
-                    if (!groupedMap.has(title)) {
-                        groupedMap.set(title, {
-                            title,
-                            owners: new Set(ev.owner ? [ev.owner] : []),
-                            dateMap: new Map(),
-                            firstTimestamp: eventDate.getTime()
-                        });
-                    }
-
-                    const group = groupedMap.get(title);
-                    if (ev.owner) group.owners.add(ev.owner);
-                    const dayKey = `${eventDate.getFullYear()}-${String(eventDate.getMonth() + 1).padStart(2, '0')}-${String(eventDate.getDate()).padStart(2, '0')}`;
-
-                    if (!group.dateMap.has(dayKey)) {
-                        group.dateMap.set(dayKey, {
-                            date: new Date(eventDate)
-                        });
-                    }
-
-                    if (eventDate.getTime() < group.firstTimestamp) {
-                        group.firstTimestamp = eventDate.getTime();
-                    }
-                });
+        // 學校只有三間：YW、SRL，其餘一律歸 SHCC
+        // 先看已連結的 Syllabus，再看標題開頭的學校代號
+        function eventSchoolName(ev) {
+            const refs = (ev && ev.syllabusRefs) || [];
+            for (const ref of refs) {
+                const name = String(ref.schoolName || '').trim().toUpperCase();
+                if (!name) continue;
+                return (name === 'YW' || name === 'SRL') ? name : 'SHCC';
             }
+            const token = (String((ev && ev.title) || '').trim()
+                .match(/^([A-Za-z]{2,10})(?=\s|$|[0-9])/) || [])[1];
+            const code = token ? token.toUpperCase() : '';
+            return (code === 'YW' || code === 'SRL') ? code : 'SHCC';
+        }
 
-            const groupedEvents = Array.from(groupedMap.values()).sort((a, b) => a.firstTimestamp - b.firstTimestamp);
+        function renderPaperCheck() {
+            const listEl = document.getElementById('paperList');
+            if (!listEl) return;
+            const yearEl = document.getElementById('paperYear');
+            const summaryEl = document.getElementById('paperSummary');
+            const startYear = currentAcademicYearStart();
+            const yearLabel = `${startYear}-${startYear + 1}`;
+            if (yearEl) yearEl.textContent = `${yearLabel} 學年`;
 
-            if (groupedEvents.length === 0) {
-                listEl.innerHTML = '<div class="no-upcoming">未來兩週沒有來自「其他測考及假期」的日程</div>';
+            const schools = new Map();
+            let total = 0;
+            let collected = 0;
+
+            Object.keys(events).forEach(dateKey => {
+                const parts = dateKey.split('-');
+                if (parts.length !== 3) return;
+                const date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                if (!isInAcademicYear(date, startYear)) return;
+
+                Object.values(events[dateKey] || {}).forEach(ev => {
+                    if (!ev) return;
+                    const school = eventSchoolName(ev);
+                    if (!schools.has(school)) schools.set(school, []);
+                    const got = ev.paperReceived === true;
+                    total += 1;
+                    if (got) collected += 1;
+                    schools.get(school).push({ dateKey, ev, date, got });
+                });
+            });
+
+            if (summaryEl) summaryEl.textContent = total ? `收卷進度 ${collected} / ${total}` : '';
+
+            if (!total) {
+                listEl.innerHTML = `<div class="no-events">${yearLabel} 學年未有日程</div>`;
                 return;
             }
 
-            const weekDays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+            const ordered = ['YW', 'SRL', 'SHCC']
+                .filter(name => schools.has(name))
+                .map(name => [name, schools.get(name)]);
 
-            const singleDayByDate = new Map();
-            const multiDayGroups = [];
-
-            groupedEvents.forEach(group => {
-                const dateEntries = Array.from(group.dateMap.values()).sort((a, b) => a.date.getTime() - b.date.getTime());
-                if (dateEntries.length === 1) {
-                    const d = dateEntries[0].date;
-                    const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                    if (!singleDayByDate.has(dateKey)) {
-                        singleDayByDate.set(dateKey, { date: d, titles: [], owners: [] });
-                    }
-                    singleDayByDate.get(dateKey).titles.push(group.title);
-                    singleDayByDate.get(dateKey).owners.push(group.owners.size === 1 ? [...group.owners][0] : '');
-                } else {
-                    multiDayGroups.push({ title: group.title, owner: group.owners.size === 1 ? [...group.owners][0] : '', dates: dateEntries.map(entry => entry.date), firstTimestamp: group.firstTimestamp });
-                }
-            });
-
-            const rows = [];
-
-            Array.from(singleDayByDate.values())
-                .sort((a, b) => a.date.getTime() - b.date.getTime())
-                .forEach(item => {
-                    const dateLabel = `${item.date.getMonth() + 1}/${item.date.getDate()}(${weekDays[item.date.getDay()]})`;
-                    const owners = [...new Set(item.owners.filter(Boolean))];
-                    const owner = owners.length === 1 ? owners[0] : '';
-                    rows.push({
-                        ts: item.date.getTime(),
-                        html: `
-                        <div class="alert-item ${owner ? ownerToneClass(owner) : 'tone-neutral'}">
-                            <div class="alert-title">
-                                <span class="alert-title-text">${dateLabel}</span>
-                                ${owner ? `<span class="alert-tag">${owner}</span>` : ''}
+            listEl.innerHTML = ordered.map(([school, rows]) => {
+                rows.sort((a, b) => a.date - b.date || String(a.ev.title || '').localeCompare(String(b.ev.title || '')));
+                const gotCount = rows.filter(row => row.got).length;
+                return `
+                    <section class="paper-school">
+                        <div class="paper-school-head">
+                            <span class="paper-school-name">${esc(school)}</span>
+                            <span class="paper-school-count">收卷 ${gotCount} / ${rows.length}</span>
+                        </div>
+                        ${rows.map(row => `
+                            <div class="paper-row${row.got ? ' is-collected' : ''}">
+                                <span class="paper-date">${row.date.getMonth() + 1}/${row.date.getDate()}</span>
+                                <span class="paper-title">${esc(row.ev.title || '未命名日程')}</span>
+                                ${row.ev.owner ? `<span class="paper-owner ${ownerToneClass(row.ev.owner)}">${esc(row.ev.owner)}</span>` : ''}
+                                <button type="button" class="paper-toggle${row.got ? ' on' : ''}" aria-pressed="${row.got}" onclick="togglePaperReceived('${row.dateKey}','${esc(row.ev.id)}')">${row.got ? '已取得卷' : '未取得卷'}</button>
                             </div>
-                            <div class="alert-date-group">${item.titles.join('、')}</div>
-                        </div>`
-                    });
-                });
+                        `).join('')}
+                    </section>`;
+            }).join('');
+        }
 
-            multiDayGroups
-                .sort((a, b) => a.firstTimestamp - b.firstTimestamp)
-                .forEach(group => {
-                    const dateText = group.dates
-                        .map(d => `${d.getMonth() + 1}/${d.getDate()}(${weekDays[d.getDay()]})`)
-                        .join('、');
-                    rows.push({
-                        ts: group.firstTimestamp,
-                        html: `
-                        <div class="alert-item ${group.owner ? ownerToneClass(group.owner) : 'tone-neutral'}">
-                            <div class="alert-title">
-                                <span class="alert-title-text">${dateText}</span>
-                                ${group.owner ? `<span class="alert-tag">${group.owner}</span>` : ''}
-                            </div>
-                            <div class="alert-date-group">${group.title}</div>
-                        </div>`
-                    });
+        function togglePaperReceived(dateKey, id) {
+            const ev = events[dateKey] && events[dateKey][id];
+            if (!ev) return;
+            const next = ev.paperReceived !== true;
+            if (next) ev.paperReceived = true;
+            else delete ev.paperReceived;
+            saveLocalData();
+            renderPaperCheck();
+            const writeRef = activeEventsRef || eventsRef;
+            if (writeRef) {
+                const child = writeRef.child(`${dateKey}/${id}/paperReceived`);
+                (next ? child.set(true) : child.remove()).catch(err => {
+                    console.error('[試卷狀態] 同步失敗', err);
+                    showToast('已更新本機，雲端同步失敗', 'error');
                 });
-
-            rows.sort((a, b) => a.ts - b.ts);
-            listEl.innerHTML = rows.map(row => row.html).join('');
+            }
+            showToast(next ? '已標記：已取得試卷' : '已標記：未取得試卷', 'info');
         }
 
         function syncToCloud() {
@@ -1730,13 +1754,15 @@
             const key = `${selectedDate.year}-${String(selectedDate.month+1).padStart(2,'0')}-${String(selectedDate.day).padStart(2,'0')}`;
             const id = editingEventId || Date.now().toString();
             if (!events[key]) events[key] = {};
+            const prev = events[key][id];
             events[key][id] = {
                 id, title: document.getElementById('eventTitle').value,
                 owner: document.getElementById('eventOwner').value,
                 description: document.getElementById('eventDescription').value,
                 syllabusRefs: eventSyllabusRefs.slice()
             };
-            saveLocalData(); syncToCloud(); renderCalendar(); renderEventList(); closeEventModal();
+            if (prev && prev.paperReceived) events[key][id].paperReceived = true;
+            saveLocalData(); syncToCloud(); renderCalendar(); renderEventList(); if (currentCalendarId === 'calendarA') renderPaperCheck(); closeEventModal();
             showToast('已保存', 'success');
         }
 
@@ -1773,6 +1799,7 @@
                 deletedLocally = true;
                 saveLocalData();
                 renderCalendar();
+                if (currentCalendarId === 'calendarA') renderPaperCheck();
                 renderEventList();
             }
 
@@ -1782,6 +1809,7 @@
                 .then(() => {
                     if(!deletedLocally) {
                         renderCalendar();
+                        if (currentCalendarId === 'calendarA') renderPaperCheck();
                         renderEventList();
                     }
                     showToast('已刪除', 'success');
@@ -2597,6 +2625,7 @@
                 renderSyllabusYearFilter();
                 renderSyllabusTree();
                 renderSyllabusItems();
+                if (currentCalendarId === 'calendarA') renderPaperCheck();
                 const modal = document.getElementById('eventModal');
                 if (modal && modal.classList.contains('active')) renderEventSyllabusOptions();
             }, (error) => {
