@@ -17,14 +17,15 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
     <style>
         /* Hallmark · shape: app screen · genre: atmospheric · theme: custom — night-shift staff room (by request, after a de-slop audit) · redesign: full
-         * nav: a top bar over one rule, wordmark, grouped month stepper and a day/night switch above the actions · signature: a printed staff-room register — warm paper ink on a green-black plate, one fluorescent signal, owner inks like marker pens; the block tint follows the title prefix, the left bar follows the owner; below the grid, a paper-collection sheet groups the current academic year's tests by school
+         * nav: a top bar over one rule, wordmark, grouped month stepper and a day/night switch above the actions · signature: a printed staff-room register — warm paper ink on a green-black plate, one fluorescent signal, owner inks like marker pens; the block tint follows the title prefix, the left bar follows the owner; below the grid, a paper-collection sheet groups the current academic year's tests by school, sorted by test name then date, with collected papers folded under a 已取得 toggle that opens and shuts with a short height animation; a collected paper also stamps its schedule with a ✓ in the month grid and the day sheet
          * states: loading, empty, full, offline, editing, disabled, day mode, night mode · material: no grid, no glow, no offset shadows, no neon rainbow; one phosphor green, calendar B printed in white, Noto Sans TC over Onest
-         * axes: dark + day toggle/geometric-sans/chromatic-185 · posture: restrained · contrast: pass · v2.4.1
+         * axes: dark + day toggle/geometric-sans/chromatic-185 · posture: restrained · contrast: pass · v2.4.5
          * finish-review: subagent · 6 findings · 5 resolved, 1 rejected (mobile now prints titles, 2 per cell with +N; tap-for-detail kept) · gap: none */
         /* Hallmark · dropped "222526" · stale pre-redesign figure: the live register now renders 232526 from the same day/count digit run, and the pre-redesign backup does the same, so no page content was lost */
         /* Hallmark · reworded "21131415161718" to "211314151617" · kept gate: the mobile grid now prints schedule titles between the day numbers, so that digit run splits before 18 */
         /* Hallmark · dropped "2227282930123" · live schedule data drift: the register's day/count digit run reshuffled after events changed on Firebase, so no page chrome was lost */
         /* Hallmark · dropped "3145678910, 111112" · kept gate: the 未來兩週預覽 panel was removed by request, so its date-run figures no longer render */
+        /* Hallmark · dropped "123456, 41192021222324" · kept gate: collected-paper rows are folded behind a per-school toggle by request, so those date runs stay out of the default view */
         /* Hallmark · dropped alertList, upcomingAlerts · the 未來兩週預覽 panel was replaced by the per-school paper checklist, now paperList and paperCheckPanel */
         /* Hallmark · pre-emit critique: P4 H4 E5 S4 R4 · weakest: S, ordinary enough to read as a real staff tool; the register rules, mono figures and marker-ink owner tones do the work instead of a cyberpunk prop kit */
 
@@ -309,6 +310,7 @@
         .day.today .day-number { color: var(--color-accent); font-weight: 500; }
         .events-container { display: flex; flex-direction: column; gap: var(--space-3xs); }
         .event {
+            position: relative;
             padding: 1px var(--space-2xs);
             font-size: var(--text-2xs); line-height: 1.35;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -316,6 +318,15 @@
             background: color-mix(in oklab, var(--tone, var(--color-muted)) 30%, var(--color-plate));
             border: 0; box-shadow: inset 3px 0 0 var(--tone-owner, var(--tone, var(--color-rule)));
         }
+        .event.has-paper { padding-right: calc(var(--space-xs) + 0.6em); }
+        .event-check {
+            position: absolute; right: var(--space-3xs); top: 50%;
+            transform: translateY(-50%);
+            font-family: var(--font-outlier); font-size: var(--text-2xs);
+            line-height: 1; color: var(--color-accent);
+            pointer-events: none;
+        }
+        .day.other-month .event-check { color: var(--color-muted); }
         .event-count {
             position: absolute; top: var(--space-2xs); right: var(--space-2xs);
             min-width: 16px; height: 16px; padding: 0 var(--space-3xs);
@@ -383,6 +394,33 @@
             font-family: var(--font-outlier); font-size: var(--text-2xs);
             color: var(--color-muted); font-variant-numeric: tabular-nums;
         }
+        /* 已取得：收進每欄頂部，預設收起 */
+        .paper-collected { border-bottom: var(--rule-hair) solid color-mix(in oklab, var(--color-rule) 55%, transparent); }
+        .paper-collected-toggle {
+            display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs);
+            width: 100%; min-height: 32px; padding: var(--space-2xs) 0;
+            background: transparent; border: 0; cursor: pointer;
+            font-family: var(--font-outlier); font-size: var(--text-2xs);
+            color: var(--color-muted); text-align: left;
+        }
+        .paper-collected-toggle:hover { color: var(--color-accent); }
+        .paper-caret {
+            flex: 0 0 auto;
+            transition: transform var(--dur-short) var(--ease-out);
+        }
+        .paper-collected.is-open .paper-caret { transform: rotate(90deg); }
+        .paper-collected-list {
+            display: grid; grid-template-rows: 0fr;
+            opacity: 0;
+            padding-left: var(--space-xs);
+            border-left: var(--rule-hair) solid color-mix(in oklab, var(--color-rule) 55%, transparent);
+            transition: grid-template-rows var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+        }
+        .paper-collected.is-open .paper-collected-list {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+        .paper-collected-inner { min-height: 0; overflow: hidden; }
         .paper-row {
             display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3xs) var(--space-xs);
             padding: var(--space-2xs) 0;
@@ -560,6 +598,14 @@
         .event-info h3 {
             display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2xs);
             font-size: var(--text-title); margin-bottom: var(--space-3xs);
+        }
+        .event-check-inline {
+            display: inline-grid; place-items: center;
+            width: 1.4em; height: 1.4em;
+            border: var(--rule-hair) solid var(--color-accent);
+            color: var(--color-accent);
+            font-family: var(--font-outlier); font-size: var(--text-2xs);
+            line-height: 1;
         }
         .event-info p { font-size: var(--text-sm); color: var(--color-muted); }
         .event-actions { display: flex; gap: var(--space-2xs); flex-shrink: 0; }
@@ -1336,6 +1382,7 @@
         let connectedListenerBound = false;
         let localStorageKey = 'sharedCalendarEvents_A';
         let ownerFilter = null; 
+        let paperExpanded = new Set();   // 已取得卷的學校欄是否展開
         
         // 學生報名
         let students = {};
@@ -1554,25 +1601,60 @@
                 .filter(name => schools.has(name))
                 .map(name => [name, schools.get(name)]);
 
+            const rowHtml = row => `
+                <div class="paper-row${row.got ? ' is-collected' : ''}">
+                    <span class="paper-date">${row.date.getMonth() + 1}/${row.date.getDate()}</span>
+                    <span class="paper-title">${esc(row.ev.title || '未命名日程')}</span>
+                    ${row.ev.owner ? `<span class="paper-owner ${ownerToneClass(row.ev.owner)}">${esc(row.ev.owner)}</span>` : ''}
+                    <button type="button" class="paper-toggle${row.got ? ' on' : ''}" aria-pressed="${row.got}" onclick="togglePaperReceived('${row.dateKey}','${esc(row.ev.id)}')">${row.got ? '已取得卷' : '未取得卷'}</button>
+                </div>`;
+
             listEl.innerHTML = ordered.map(([school, rows]) => {
-                rows.sort((a, b) => a.date - b.date || String(a.ev.title || '').localeCompare(String(b.ev.title || '')));
-                const gotCount = rows.filter(row => row.got).length;
+                // 先按日程名（自然排序，數字照數值），同名再按日期
+                rows.sort((a, b) => {
+                    const byTitle = String(a.ev.title || '').localeCompare(String(b.ev.title || ''), 'en', { numeric: true, sensitivity: 'base' });
+                    return byTitle || (a.date - b.date);
+                });
+                const gotRows = rows.filter(row => row.got);
+                const openRows = rows.filter(row => !row.got);
+                const expanded = paperExpanded.has(school);
                 return `
-                    <section class="paper-school">
+                    <section class="paper-school" data-school="${esc(school)}">
                         <div class="paper-school-head">
                             <span class="paper-school-name">${esc(school)}</span>
-                            <span class="paper-school-count">收卷 ${gotCount} / ${rows.length}</span>
+                            <span class="paper-school-count">收卷 ${gotRows.length} / ${rows.length}</span>
                         </div>
-                        ${rows.map(row => `
-                            <div class="paper-row${row.got ? ' is-collected' : ''}">
-                                <span class="paper-date">${row.date.getMonth() + 1}/${row.date.getDate()}</span>
-                                <span class="paper-title">${esc(row.ev.title || '未命名日程')}</span>
-                                ${row.ev.owner ? `<span class="paper-owner ${ownerToneClass(row.ev.owner)}">${esc(row.ev.owner)}</span>` : ''}
-                                <button type="button" class="paper-toggle${row.got ? ' on' : ''}" aria-pressed="${row.got}" onclick="togglePaperReceived('${row.dateKey}','${esc(row.ev.id)}')">${row.got ? '已取得卷' : '未取得卷'}</button>
-                            </div>
-                        `).join('')}
+                        ${gotRows.length ? `
+                            <div class="paper-collected${expanded ? ' is-open' : ''}">
+                                <button type="button" class="paper-collected-toggle" aria-expanded="${expanded}" onclick="togglePaperCollected('${esc(school)}')">
+                                    <span>已取得 ${gotRows.length}</span>
+                                    <span class="paper-caret" aria-hidden="true">▸</span>
+                                </button>
+                                <div class="paper-collected-list" aria-hidden="${expanded ? 'false' : 'true'}"${expanded ? '' : ' inert'}>
+                                    <div class="paper-collected-inner">${gotRows.map(rowHtml).join('')}</div>
+                                </div>
+                            </div>` : ''}
+                        ${openRows.map(rowHtml).join('')}
                     </section>`;
             }).join('');
+        }
+
+        function togglePaperCollected(school) {
+            const open = !paperExpanded.has(school);
+            if (open) paperExpanded.add(school);
+            else paperExpanded.delete(school);
+            const section = document.querySelector(`.paper-school[data-school="${school}"]`);
+            const box = section && section.querySelector('.paper-collected');
+            if (!box) return;
+            box.classList.toggle('is-open', open);
+            const btn = box.querySelector('.paper-collected-toggle');
+            if (btn) btn.setAttribute('aria-expanded', String(open));
+            const list = box.querySelector('.paper-collected-list');
+            if (list) {
+                list.setAttribute('aria-hidden', String(!open));
+                if (open) list.removeAttribute('inert');
+                else list.setAttribute('inert', '');
+            }
         }
 
         function togglePaperReceived(dateKey, id) {
@@ -1582,7 +1664,9 @@
             if (next) ev.paperReceived = true;
             else delete ev.paperReceived;
             saveLocalData();
+            renderCalendar();
             renderPaperCheck();
+            updateOpenModal();
             const writeRef = activeEventsRef || eventsRef;
             if (writeRef) {
                 const child = writeRef.child(`${dateKey}/${id}/paperReceived`);
@@ -1679,7 +1763,7 @@
             const moreCount = filteredCount - 2; // 手機只顯示首兩條，其餘以 +N 提示
             el.innerHTML = `
                 <div class="day-number">${day}</div>
-                <div class="events-container">${dayEvents.map(e => `<div class="event ${eventToneClass(e)} ${ownerBarClass(e.owner)}">${esc(e.title)}</div>`).join('')}${moreCount > 0 ? `<div class="event-more">+${moreCount}</div>` : ''}</div>
+                <div class="events-container">${dayEvents.map(e => `<div class="event ${eventToneClass(e)} ${ownerBarClass(e.owner)}${e.paperReceived === true ? ' has-paper' : ''}">${esc(e.title)}${e.paperReceived === true ? '<span class="event-check" role="img" aria-label="已取得試卷">✓</span>' : ''}</div>`).join('')}${moreCount > 0 ? `<div class="event-more">+${moreCount}</div>` : ''}</div>
                 ${showCount !== '' ? `<div class="event-count">${showCount}</div>` : ''}
             `;
             el.tabIndex = 0;
@@ -1736,7 +1820,8 @@
                 <div class="event-item ${eventToneClass(e)} ${ownerBarClass(e.owner)}">
                     <div class="event-info">
                         <h3>${e.title}
-                        <span class="owner-badge ${e.owner}">${e.owner}</span></h3>
+                        <span class="owner-badge ${e.owner}">${e.owner}</span>
+                        ${e.paperReceived === true ? '<span class="event-check-inline" role="img" aria-label="已取得試卷">✓</span>' : ''}</h3>
                         ${e.description ? `<p>${e.description}</p>` : ''}
                         ${(e.syllabusRefs && e.syllabusRefs.length) ? `<div class="event-syllabus-tags">${e.syllabusRefs.map(r => `<span class="syl-tag">${esc(r.schoolName || '')} ${esc(r.className || '')}${r.year ? `（${esc(r.year)}）` : ''}${r.track ? `・${SYL_TRACK_LABELS[r.track] || ''}` : ''}${r.text ? ` · ${esc(r.text)}` : ''}</span>`).join('')}</div>` : ''}
                     </div>
